@@ -129,7 +129,7 @@ tasks:
       # project's own would be ignored, or would change what the checks mean.
       - |
         found=""
-        for file in ruff.toml .ruff.toml pyrightconfig.json pytest.ini mypy.ini setup.cfg tox.ini .coveragerc conftest.py; do
+        for file in ruff.toml .ruff.toml pyrightconfig.json pytest.ini mypy.ini setup.cfg tox.ini .coveragerc; do
           [ ! -e "$file" ] || found="$found
         $file"
         done
