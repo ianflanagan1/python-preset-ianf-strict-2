@@ -36,6 +36,12 @@ vulture: `lint` refuses them, because the tasks pass the preset's on the command
 line and would ignore a project's, or a project's would change what the checks
 mean.
 
+Every check reads the project's Python files that git tracks, or that are
+untracked and not ignored, except those under a top-level `examples/`
+directory. That directory holds code standing in for another project, such as
+coupled's demo, which has a layout of its own and is broken on purpose in
+places. No other path can be left out.
+
 | Task | Runs |
 |---|---|
 | `fix` | Every fixer, fixes applied: `uv sync` (which brings `uv.lock` and `.venv` in line with `pyproject.toml`), ruff's safe fixes and `ruff format`. It fails only when a tool errors, never on a finding it can't fix |

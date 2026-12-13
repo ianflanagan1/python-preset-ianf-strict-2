@@ -14,14 +14,16 @@ vars:
   RUFF_CONFIG: '{{shellQuote (joinPath .TASKFILE_DIR "ruff.toml")}}'
   PYRIGHT_CONFIG: '{{shellQuote (joinPath .TASKFILE_DIR "pyrightconfig.json")}}'
   PLUGIN_JSON: '{{shellQuote (joinPath .TASKFILE_DIR "plugin.json")}}'
-  # Sets "$@" to the project's Python files: tracked, or untracked and not ignored. basedpyright
-  # and vulture take them on the command line, since paths in the preset's settings would resolve
-  # against the preset's directory. basedpyright takes no --, but git gives each path from the
-  # top of the working tree, so none starts with -.
+  # Sets "$@" to the project's Python files: tracked, or untracked and not ignored, outside a
+  # top-level examples/ directory. Every tool takes them on the command line, since paths in the
+  # preset's settings would resolve against the preset's directory. examples/ holds code that
+  # stands in for another project, such as coupled's demo, with its own layout and some of it
+  # broken on purpose, so no check reads it. basedpyright takes no --, but git gives each path
+  # from the top of the working tree, so none starts with -.
   SET_PYTHON_FILES: |
     set --
     while IFS= read -r file; do [ -z "$file" ] || set -- "$@" "$file"; done <<EOF
-    $(git ls-files --cached --others --exclude-standard -- '*.py' '*.pyi')
+    $(git ls-files --cached --others --exclude-standard -- '*.py' '*.pyi' ':(exclude)examples/')
     EOF
   # pytest's settings, given on its command line so that a project needs none of its own: test
   # modules are imported by path, so tests/ needs no __init__.py; an unknown marker, setting or
@@ -70,9 +72,15 @@ tasks:
       - uv sync
       # ruff's safe fixes. What it reports and can't fix is analyze's to report, so here a finding
       # neither prints nor fails; a tool error still fails.
-      - uv run --locked ruff check --config {{.RUFF_CONFIG}} --fix --exit-zero --silent
+      - |
+        {{.SET_PYTHON_FILES}}
+        [ "$#" -gt 0 ] || exit 0
+        uv run --locked ruff check --config {{.RUFF_CONFIG}} --fix --exit-zero --silent -- "$@"
       # The formatter last, so it tidies what the fixes wrote.
-      - uv run --locked ruff format --config {{.RUFF_CONFIG}} --quiet
+      - |
+        {{.SET_PYTHON_FILES}}
+        [ "$#" -gt 0 ] || exit 0
+        uv run --locked ruff format --config {{.RUFF_CONFIG}} --quiet -- "$@"
 
   fix:check:
     desc: Run every fixer without fixing; fails if any would change a file
@@ -85,13 +93,18 @@ tasks:
         fi
       # ruff exits 1 when it would fix something, and 2 when it fails.
       - |
+        {{.SET_PYTHON_FILES}}
+        [ "$#" -gt 0 ] || exit 0
         status=0
-        uv run --locked ruff check --config {{.RUFF_CONFIG}} --diff || status=$?
+        uv run --locked ruff check --config {{.RUFF_CONFIG}} --diff -- "$@" || status=$?
         if [ "$status" -eq 1 ]; then
           echo "ruff would fix the files above: run task fix" >&2
         fi
         exit "$status"
-      - uv run --locked ruff format --config {{.RUFF_CONFIG}} --check
+      - |
+        {{.SET_PYTHON_FILES}}
+        [ "$#" -gt 0 ] || exit 0
+        uv run --locked ruff format --config {{.RUFF_CONFIG}} --check -- "$@"
 
   lint:
     desc: Check the project's own rules (pinned Python, no suppression comments, no settings of its own, coupled markers); reports, fixes nothing
@@ -148,7 +161,10 @@ tasks:
     desc: Ruff, basedpyright, vulture and uv audit; reports, fixes nothing
     dir: "{{.USER_WORKING_DIR}}"
     cmds:
-      - uv run --locked ruff check --config {{.RUFF_CONFIG}}
+      - |
+        {{.SET_PYTHON_FILES}}
+        [ "$#" -gt 0 ] || exit 0
+        uv run --locked ruff check --config {{.RUFF_CONFIG}} -- "$@"
       - |
         {{.SET_PYTHON_FILES}}
         [ "$#" -gt 0 ] || exit 0
