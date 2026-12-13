@@ -1,0 +1,81 @@
+version: "3"
+
+# The preset gets the checks it gives every project: each task runs the one of
+# the same name in this checkout's Taskfile.project.yml. Its own dependencies
+# are the tools, so uv sync puts them in .venv.
+vars:
+  PROJECT_TASKS: src/python_preset_ianf_strict_2/Taskfile.project.yml
+
+includes:
+  # The agent worktree pool: task agent:start, agent:land, agent:status.
+  agent:
+    taskfile: ~/projects/agent-worktrees/Taskfile.agent.yml
+    optional: true
+
+tasks:
+  setup:
+    desc: Use the committed git hooks, build .venv, and let direnv load the devbox environment
+    cmds:
+      # The pre-commit hook runs task pre-commit. Git reads a relative hooks path from the
+      # top of the working tree, so each agent slot runs its own copy of .githooks.
+      - git config core.hooksPath .githooks
+      - uv sync
+      - task -t {{.PROJECT_TASKS}} setup
+
+  pre-commit:
+    desc: With everything staged, fix what the fixers can, lint, analyze, run the unit tests and stage the fixes; the git pre-commit hook runs it
+    # The fixers and checks work on the files on disk, not the index, so what
+    # is committed must be exactly the working tree: no unstaged change and no
+    # untracked file that isn't ignored.
+    preconditions:
+      - sh: git diff --quiet && [ -z "$(git ls-files --others --exclude-standard)" ]
+        msg: "Unstaged or untracked changes: run git add -A, then commit again"
+    cmds:
+      - task -t {{.PROJECT_TASKS}} pre-commit
+      # Stage what the fixers changed, so it goes into the commit; git reads
+      # the index again after the hook. Nothing partly staged can be lost: the
+      # precondition made the index match the working tree before the fixers
+      # ran, so the working tree now holds the staged changes plus the fixers'
+      # own, and nothing else.
+      - git add -A
+
+  check:
+    desc: For CI. Fail where a fixer would change a file, lint, analyze and run every test; changes nothing
+    cmds:
+      - task -t {{.PROJECT_TASKS}} check
+
+  fix:
+    desc: Apply every fixer's fixes; fails only when a tool errors, never on a finding it can't fix
+    cmds:
+      - task -t {{.PROJECT_TASKS}} fix
+
+  fix:check:
+    desc: Run every fixer without fixing; fails if any would change a file
+    cmds:
+      - task -t {{.PROJECT_TASKS}} fix:check
+
+  lint:
+    desc: Check the project's own rules (pinned Python, no suppression comments, no settings of its own, coupled markers); reports, fixes nothing
+    cmds:
+      - task -t {{.PROJECT_TASKS}} lint
+
+  analyze:
+    desc: Ruff, basedpyright, vulture and uv audit; reports, fixes nothing
+    cmds:
+      - task -t {{.PROJECT_TASKS}} analyze
+
+  test:unit:
+    desc: The unit tests, every test not marked integration
+    cmds:
+      - task -t {{.PROJECT_TASKS}} test:unit
+
+  test:all:
+    desc: Every test, including those marked integration, which need real outside services
+    aliases: [test]
+    cmds:
+      - task -t {{.PROJECT_TASKS}} test:all
+
+  dead-code-report:
+    desc: Print the code vulture guesses is unused, down to 60% confidence; checks nothing
+    cmds:
+      - task -t {{.PROJECT_TASKS}} dead-code-report

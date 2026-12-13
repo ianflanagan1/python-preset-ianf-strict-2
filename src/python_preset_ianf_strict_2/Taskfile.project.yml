@@ -1,0 +1,194 @@
+# The tasks every project on this preset runs. A project's own Taskfile.yml
+# runs them with `task -t <this file>`, from the project's directory, which
+# each task here works in. The project's .venv holds the tools, at the versions
+# this preset's pyproject.toml pins, since the project takes the preset as a dev
+# dependency; uv run --locked runs each one, and fails if uv.lock is stale.
+#
+# pre-commit is the fast local gate a project's git pre-commit hook runs: it
+# applies every fixer, then fails on anything left. check is for CI: it changes
+# nothing, fails where a fixer would change a file, and runs the integration
+# tests too.
+version: "3"
+
+vars:
+  RUFF_CONFIG: '{{shellQuote (joinPath .TASKFILE_DIR "ruff.toml")}}'
+  PYRIGHT_CONFIG: '{{shellQuote (joinPath .TASKFILE_DIR "pyrightconfig.json")}}'
+  PLUGIN_JSON: '{{shellQuote (joinPath .TASKFILE_DIR "plugin.json")}}'
+  # Sets "$@" to the project's Python files: tracked, or untracked and not ignored. basedpyright
+  # and vulture take them on the command line, since paths in the preset's settings would resolve
+  # against the preset's directory. basedpyright takes no --, but git gives each path from the
+  # top of the working tree, so none starts with -.
+  SET_PYTHON_FILES: |
+    set --
+    while IFS= read -r file; do [ -z "$file" ] || set -- "$@" "$file"; done <<EOF
+    $(git ls-files --cached --others --exclude-standard -- '*.py' '*.pyi')
+    EOF
+  # pytest's settings, given on its command line so that a project needs none of its own: test
+  # modules are imported by path, so tests/ needs no __init__.py; an unknown marker, setting or
+  # unexpected pass is an error; and a test marked integration, which needs real outside
+  # services, runs only in test:all.
+  PYTEST: >-
+    uv run --locked pytest --quiet --import-mode=importlib --strict-markers --strict-config
+    -o testpaths=tests -o xfail_strict=true
+    -o 'markers=integration: needs real outside services, so it runs only in task test:all'
+  # pytest exits 5 when it collects no test, as in a project with none yet, which isn't a failure.
+  NO_TESTS_IS_SUCCESS: '[ "$status" -eq 5 ] && exit 0; exit "$status"'
+
+tasks:
+  setup:
+    desc: Let direnv load the devbox environment
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - if command -v devbox >/dev/null && command -v direnv >/dev/null; then direnv allow; fi
+
+  pre-commit:
+    desc: Fix what the fixers can, then lint, analyze and run the unit tests; the git pre-commit hook runs it
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - task: fix
+      - task: lint
+      - task: analyze
+      - task: test:unit
+
+  check:
+    desc: For CI. Fail where a fixer would change a file, lint, analyze and run every test; changes nothing
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - task: fix:check
+      - task: lint
+      - task: analyze
+      - task: test:all
+
+  fix:
+    desc: Apply every fixer's fixes; fails only when a tool errors, never on a finding it can't fix
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      # The tidy-modules step: uv.lock follows pyproject.toml, and .venv follows uv.lock, so the
+      # steps after it run the tools and dependencies the project declares.
+      - uv sync
+      # ruff's safe fixes. What it reports and can't fix is analyze's to report, so here a finding
+      # neither prints nor fails; a tool error still fails.
+      - uv run --locked ruff check --config {{.RUFF_CONFIG}} --fix --exit-zero --silent
+      # The formatter last, so it tidies what the fixes wrote.
+      - uv run --locked ruff format --config {{.RUFF_CONFIG}} --quiet
+
+  fix:check:
+    desc: Run every fixer without fixing; fails if any would change a file
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - |
+        if ! uv lock --check; then
+          echo "uv.lock doesn't match pyproject.toml: run task fix" >&2
+          exit 1
+        fi
+      # ruff exits 1 when it would fix something, and 2 when it fails.
+      - |
+        status=0
+        uv run --locked ruff check --config {{.RUFF_CONFIG}} --diff || status=$?
+        if [ "$status" -eq 1 ]; then
+          echo "ruff would fix the files above: run task fix" >&2
+        fi
+        exit "$status"
+      - uv run --locked ruff format --config {{.RUFF_CONFIG}} --check
+
+  lint:
+    desc: Check the project's own rules (pinned Python, no suppression comments, no settings of its own, coupled markers); reports, fixes nothing
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      # The pinned-toolchain step: the project runs on the one Python release plugin.json pins,
+      # from devbox, and uv never fetches another.
+      - |
+        pinned=$(sed -n 's/.*"python@\([0-9.]*\)".*/\1/p' {{.PLUGIN_JSON}})
+        minor=${pinned%.*}
+        problems=""
+        [ "${UV_PYTHON_DOWNLOADS:-}" = never ] || problems="$problems
+        UV_PYTHON_DOWNLOADS isn't never: include the preset's plugin.json from devbox.json, which sets it"
+        venv=$(.venv/bin/python -c 'import platform; print(platform.python_version())' 2>/dev/null) || venv=none
+        [ "$venv" = "$pinned" ] || problems="$problems
+        .venv runs Python $venv, not $pinned: delete .venv, then run task setup"
+        [ "$(sed -n 's/^requires-python[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' pyproject.toml)" = ">=$minor" ] || problems="$problems
+        pyproject.toml's requires-python isn't \">=$minor\", the minor release of $pinned: write requires-python = \">=$minor\""
+        [ ! -e .python-version ] || problems="$problems
+        .python-version exists, which uv would read instead of the pinned release: delete it"
+        if [ -n "$problems" ]; then
+          echo "Python isn't the release the preset pins:$problems" >&2
+          exit 1
+        fi
+      # The no-escape-hatches step: no comment turns a check off for some code. Fix the code, or
+      # ask for the rule to change in the preset.
+      - |
+        {{.SET_PYTHON_FILES}}
+        [ "$#" -gt 0 ] || exit 0
+        pattern='#[[:space:]]*(noqa|type:[[:space:]]*ignore|(based)?pyright:|mypy:|ruff:|fmt:[[:space:]]*(off|skip)|pragma:[[:space:]]*no[[:space:]]*(cover|branch))'
+        if found=$(grep -inE "$pattern" -- "$@"); then
+          echo "These comments turn a check off: delete each, and fix what the check reports:" >&2
+          echo "$found" >&2
+          exit 1
+        fi
+      # The preset's settings are the only ones: its tasks pass them on the command line, so a
+      # project's own would be ignored, or would change what the checks mean.
+      - |
+        found=""
+        for file in ruff.toml .ruff.toml pyrightconfig.json pytest.ini mypy.ini setup.cfg tox.ini .coveragerc conftest.py; do
+          [ ! -e "$file" ] || found="$found
+        $file"
+        done
+        sections=$(grep -nE '^\[tool\.(ruff|basedpyright|pyright|mypy|pytest|vulture|coverage)([].]|$)' pyproject.toml) && found="$found
+        $sections"
+        if [ -n "$found" ]; then
+          echo "The project has settings of its own for a tool the preset sets up: delete them; the preset's apply:$found" >&2
+          exit 1
+        fi
+      # The coupled-markers step.
+      - coupled
+
+  analyze:
+    desc: Ruff, basedpyright, vulture and uv audit; reports, fixes nothing
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - uv run --locked ruff check --config {{.RUFF_CONFIG}}
+      - |
+        {{.SET_PYTHON_FILES}}
+        [ "$#" -gt 0 ] || exit 0
+        uv run --locked basedpyright --project {{.PYRIGHT_CONFIG}} --pythonpath .venv/bin/python "$@"
+      # The dead-code step, at the one confidence with no false positives: unreachable code and
+      # unused imports and variables. dead-code-report lists the guesses below it.
+      - |
+        {{.SET_PYTHON_FILES}}
+        [ "$#" -gt 0 ] || exit 0
+        uv run --locked vulture --min-confidence 100 -- "$@"
+      # The vulnerability step: fails on a locked dependency with a known vulnerability.
+      - uv audit --locked --preview-features audit-command
+
+  test:unit:
+    desc: The unit tests, every test not marked integration
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - |
+        status=0
+        {{.PYTEST}} -m 'not integration' || status=$?
+        {{.NO_TESTS_IS_SUCCESS}}
+
+  test:all:
+    desc: Every test, including those marked integration, which need real outside services
+    aliases: [test]
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      - |
+        status=0
+        {{.PYTEST}} || status=$?
+        {{.NO_TESTS_IS_SUCCESS}}
+
+  dead-code-report:
+    desc: Print the code vulture guesses is unused, down to 60% confidence; checks nothing, so it's apart from check
+    dir: "{{.USER_WORKING_DIR}}"
+    cmds:
+      # vulture exits 3 when it finds something, which here isn't a failure: below 100% it guesses,
+      # and calls by name it can't follow, such as each command's register, look unused to it.
+      - |
+        {{.SET_PYTHON_FILES}}
+        [ "$#" -gt 0 ] || exit 0
+        status=0
+        uv run --locked vulture -- "$@" || status=$?
+        [ "$status" -eq 3 ] && exit 0
+        exit "$status"

@@ -1,0 +1,11 @@
+// The preset's basedpyright settings: every check, as errors. Its tasks pass this file with
+// --project and give the files to check on the command line. Paths here would resolve against
+// the preset's directory, so it sets none. A comment that turns a check off is ignored, and lint
+// refuses one anyway.
+{
+  "typeCheckingMode": "all",
+  "pythonVersion": "3.13",
+  "pythonPlatform": "All",
+  "enableTypeIgnoreComments": false,
+  "failOnWarnings": true
+}

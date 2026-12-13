@@ -1,0 +1,53 @@
+# The preset's ruff settings. Its tasks pass this file with --config, so ruff ignores any
+# [tool.ruff] in a project, and lint refuses one.
+line-length = 100
+target-version = "py313"
+
+[lint]
+# A broad, curated set. Left out: C901 and pylint's counts of branches, returns, statements,
+# arguments and locals (PLR0911-PLR0917), which count each case of a match, so an exhaustive
+# match over a large union fails them however simple it is (Go's preset left out gocyclo for the
+# same reason); T20, EM and the rules that ban print or I/O by place, since what may print
+# depends on a declaration's role, which no ruff rule knows; COM, which the formatter decides.
+select = [
+    "A", "ARG", "B", "BLE", "C4", "DTZ", "E", "ERA", "F", "FBT", "FLY", "FURB", "G", "I", "ICN",
+    "INP", "ISC", "LOG", "N", "PERF", "PGH", "PIE", "PL", "PT", "PTH", "Q", "RET", "RUF", "S",
+    "SIM", "SLF", "TID", "TRY", "UP", "W",
+]
+# The status-line symbols of the skill conventions, which every cli-kit tool prints.
+allowed-confusables = ["➖", "❯"]
+ignore = [
+    # The formatter's job, and ruff warns that it conflicts with the formatter.
+    "ISC001",
+    # Asks for implicit concatenation in place of +, which basedpyright forbids
+    # (reportImplicitStringConcatenation).
+    "ISC003",
+    # Counts, as above.
+    "PLR0904", "PLR0911", "PLR0912", "PLR0913", "PLR0914", "PLR0915", "PLR0916", "PLR0917",
+    # An exception's name is part of an API, such as cli-kit's Failure and Precondition, and
+    # says what happened without an Error suffix.
+    "N818",
+    # A message passed to an exception is how cli-kit's outcomes carry what to show.
+    "TRY003",
+    # Every subprocess call and every urlopen whose argument isn't a literal, however it was
+    # checked: no code clears them but a suppression. Running a program without a shell, as a
+    # list, is already the safe form; S602 and S605 still catch a shell.
+    "S603", "S310",
+]
+
+[lint.per-file-ignores]
+# pytest asserts with assert, compares results with the values a test expects, and imports each
+# test module by path (--import-mode=importlib), so tests/ is no package.
+"tests/**" = ["S101", "PLR2004", "INP001"]
+
+[lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+# basedpyright reports each value these return, since it is Any, and each container isinstance
+# narrows from object, since its items are Unknown. msgspec checks the data against a type as it
+# decodes it.
+[lint.flake8-tidy-imports.banned-api]
+"json.load".msg = "Decode into a typed value with msgspec.json.decode(data, type=...), catching msgspec.ValidationError"
+"json.loads".msg = "Decode into a typed value with msgspec.json.decode(data, type=...), catching msgspec.ValidationError"
+"tomllib.load".msg = "Decode into a typed value with msgspec.toml.decode(data, type=...), catching msgspec.ValidationError"
+"tomllib.loads".msg = "Decode into a typed value with msgspec.toml.decode(data, type=...), catching msgspec.ValidationError"

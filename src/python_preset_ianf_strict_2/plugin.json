@@ -1,0 +1,14 @@
+{
+  "name": "python-preset-ianf-strict-2",
+  "version": "0.0.0",
+  "description": "The tools and environment every Python project on python-preset-ianf-strict-2 shares. A project includes it from its devbox.json.",
+  "packages": [
+    "python@3.13.18",
+    "uv@0.12.22",
+    "go-task@3.53.1",
+    "github:ianflanagan1/coupled/v0.3.0#coupled"
+  ],
+  "env": {
+    "UV_PYTHON_DOWNLOADS": "never"
+  }
+}

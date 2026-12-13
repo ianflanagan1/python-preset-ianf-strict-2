@@ -1,0 +1,29 @@
+# code-rulebook's ci-check addon. Runs `devbox run -- task check` on each push
+# and pull request: this repository's own, and, as a reusable workflow, each
+# project's, which calls it with
+#   jobs:
+#     check:
+#       uses: ianflanagan1/python-preset-ianf-strict-2/.github/workflows/check.yml@<commit SHA>
+# Each action is pinned by commit SHA, with its tag in a comment.
+name: check
+
+on:
+  push:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jetify-com/devbox-install-action@8c6a66ed6273138b1915457069de78cb52fe3bd7 # v0.15.0
+        with:
+          devbox-version: 0.18.5
+          enable-cache: true
+      # Builds .venv, which holds the tools, then turns on the hook, which CI never runs.
+      - run: devbox run -- task setup
+      - run: devbox run -- task check

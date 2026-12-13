@@ -1,0 +1,17 @@
+[project]
+name = "python-preset-ianf-strict-2"
+version = "0.1.0"
+description = "The tools, settings and tasks that Python projects on the ianf-strict-2 setup share."
+requires-python = ">=3.13"
+# Each tool the preset's tasks run, pinned exactly: a project that takes the preset as a dev
+# dependency gets these versions in its uv.lock, so a tool changes only when the preset does.
+dependencies = [
+    "basedpyright==1.40.2",
+    "pytest==9.2.0",
+    "ruff==0.17.7",
+    "vulture==2.16",
+]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.13"]
+build-backend = "uv_build"

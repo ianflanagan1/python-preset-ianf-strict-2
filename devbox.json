@@ -1,0 +1,5 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.18.4/.schema/devbox.schema.json",
+  "include": ["path:./src/python_preset_ianf_strict_2/plugin.json"],
+  "packages": []
+}
