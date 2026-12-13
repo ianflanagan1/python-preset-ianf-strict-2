@@ -70,7 +70,7 @@ devbox's Python plugin sets `UV_PROJECT_ENVIRONMENT` to the `.venv` beside the
 |---|---|
 | ruff | `analyze`, and its safe fixes in `fix`, with the rules `ruff.toml` selects: a broad curated set (see the file for each one left out, and why) |
 | ruff format | `fix`, and with `--check` in `fix:check` |
-| basedpyright | `analyze`, with `typeCheckingMode: "all"`, every report an error, and `# type: ignore` comments not honoured |
+| basedpyright | `analyze`, with `typeCheckingMode: "all"`, every report an error, and `# type: ignore` comments not honoured; run once as Darwin and once as Linux, since under `pythonPlatform: "All"` some stubs (psutil's memory tuples) fall back to `Any` |
 | vulture | `analyze` at 100% confidence, the only level with no false positives; `dead-code-report` below it |
 | `uv audit` | `analyze`: fails on a locked dependency with a known vulnerability |
 | `uv sync` / `uv lock --check` | `fix` / `fix:check`: `uv.lock` follows `pyproject.toml` |

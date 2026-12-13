@@ -168,7 +168,10 @@ tasks:
       - |
         {{.SET_PYTHON_FILES}}
         [ "$#" -gt 0 ] || exit 0
-        uv run --locked basedpyright --project {{.PYRIGHT_CONFIG}} --pythonpath .venv/bin/python "$@"
+        # Once per platform the projects run on; pyrightconfig.json says why.
+        for platform in Darwin Linux; do
+          uv run --locked basedpyright --project {{.PYRIGHT_CONFIG}} --pythonpath .venv/bin/python --pythonplatform "$platform" "$@" || exit 1
+        done
       # The dead-code step, at the one confidence with no false positives: unreachable code and
       # unused imports and variables. dead-code-report lists the guesses below it.
       - |

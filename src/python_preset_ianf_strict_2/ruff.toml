@@ -14,8 +14,9 @@ select = [
     "INP", "ISC", "LOG", "N", "PERF", "PGH", "PIE", "PL", "PT", "PTH", "Q", "RET", "RUF", "S",
     "SIM", "SLF", "TID", "TRY", "UP", "W",
 ]
-# The status-line symbols of the skill conventions, which every cli-kit tool prints.
-allowed-confusables = ["➖", "❯"]
+# The status-line symbols of the skill conventions, which every cli-kit tool prints, and the
+# multiplication sign a count is shown with, as mem's "claude ×9".
+allowed-confusables = ["➖", "❯", "×"]
 ignore = [
     # The formatter's job, and ruff warns that it conflicts with the formatter.
     "ISC001",
