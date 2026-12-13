@@ -6,7 +6,7 @@
     "python@3.13.18",
     "uv@0.12.22",
     "go-task@3.53.1",
-    "github:ianflanagan1/coupled/v0.3.0#coupled"
+    "github:ianflanagan1/coupled/v0.4.0#coupled"
   ],
   "env": {
     "UV_PYTHON_DOWNLOADS": "never"
