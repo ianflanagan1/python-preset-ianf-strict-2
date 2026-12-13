@@ -33,6 +33,10 @@ ignore = [
     # checked: no code clears them but a suppression. Running a program without a shell, as a
     # list, is already the safe form; S602 and S605 still catch a shell.
     "S603", "S310",
+    # Every program started by its name, such as ["git", ...]: a tool runs the git or gh that
+    # PATH gives it, which devbox puts first, and only a hard-coded absolute path, which isn't
+    # portable, or code that hides the name from ruff would clear it.
+    "S607",
 ]
 
 [lint.per-file-ignores]

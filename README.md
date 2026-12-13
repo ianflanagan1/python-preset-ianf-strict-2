@@ -78,6 +78,7 @@ devbox's Python plugin sets `UV_PROJECT_ENVIRONMENT` to the `.venv` beside the
 | ruff C901 and pylint's counts (PLR0911 to PLR0917, PLR0904) | They count each case of a `match`, so an exhaustive match over a large union fails them however simple it is |
 | ruff T20, EM, and other rules that ban by place | What may print or do I/O depends on a declaration's role, which no ruff rule knows |
 | ruff S603 and S310 | They report every subprocess call and every `urlopen` whose argument isn't a literal, however it was checked, so no code clears them but a suppression |
+| ruff S607 | It reports every program started by its name, such as `["git", ...]`, though a tool means to run the one PATH gives it, which devbox puts first; only a hard-coded absolute path, which isn't portable, or code that hides the name from ruff would clear it |
 | ruff ISC003 | It asks for implicit string concatenation, which basedpyright's `reportImplicitStringConcatenation` forbids |
 | ruff N818, TRY003 | An exception's name is API and needn't end in `Error`; cli-kit's outcomes carry their message as an argument |
 | mypy | basedpyright reports more (`reportAny`, `reportUnknown*`, `reportImplicitOverride`, `reportUnusedCallResult`) |
