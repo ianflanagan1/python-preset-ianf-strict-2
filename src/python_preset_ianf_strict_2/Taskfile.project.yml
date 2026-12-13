@@ -25,10 +25,12 @@ vars:
     EOF
   # pytest's settings, given on its command line so that a project needs none of its own: test
   # modules are imported by path, so tests/ needs no __init__.py; an unknown marker, setting or
-  # unexpected pass is an error; and a test marked integration, which needs real outside
-  # services, runs only in test:all.
+  # unexpected pass is an error; a test marked integration, which needs real outside services,
+  # runs only in test:all; and pytest-xdist spreads the tests over a worker per CPU, so tests
+  # that each build a real git repository still fit the commit gate. A test must not depend on
+  # another, or on running in one process.
   PYTEST: >-
-    uv run --locked pytest --quiet --import-mode=importlib --strict-markers --strict-config
+    uv run --locked pytest --quiet --import-mode=importlib --strict-markers --strict-config -n auto
     -o testpaths=tests -o xfail_strict=true
     -o 'markers=integration: needs real outside services, so it runs only in task test:all'
   # pytest exits 5 when it collects no test, as in a project with none yet, which isn't a failure.

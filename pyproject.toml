@@ -1,6 +1,6 @@
 [project]
 name = "python-preset-ianf-strict-2"
-version = "0.1.1"
+version = "0.1.2"
 description = "The tools, settings and tasks that Python projects on the ianf-strict-2 setup share."
 requires-python = ">=3.13"
 # Each tool the preset's tasks run, pinned exactly: a project that takes the preset as a dev
@@ -8,6 +8,7 @@ requires-python = ">=3.13"
 dependencies = [
     "basedpyright==1.40.2",
     "pytest==9.2.0",
+    "pytest-xdist==3.9.0",
     "ruff==0.17.7",
     "vulture==2.16",
 ]

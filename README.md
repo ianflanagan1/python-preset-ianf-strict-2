@@ -19,7 +19,7 @@ so they reach a project inside the package, wherever uv installed it.
 
 | File | What it holds | How a project uses it |
 |---|---|---|
-| `pyproject.toml` | The tools, pinned: ruff, basedpyright, pytest and vulture | `python-preset-ianf-strict-2` in its `dev` dependency group, from `[tool.uv.sources]` |
+| `pyproject.toml` | The tools, pinned: ruff, basedpyright, pytest, pytest-xdist and vulture | `python-preset-ianf-strict-2` in its `dev` dependency group, from `[tool.uv.sources]` |
 | `src/python_preset_ianf_strict_2/plugin.json` | The devbox packages (Python, uv, go-task, coupled) and `UV_PYTHON_DOWNLOADS=never` | `"include": ["path:$HOME/projects/python/presets/python-preset-ianf-strict-2/src/python_preset_ianf_strict_2/plugin.json"]` in its `devbox.json` |
 | `src/python_preset_ianf_strict_2/Taskfile.project.yml` | `setup`, `pre-commit`, `check`, `fix`, `fix:check`, `lint`, `analyze`, `test:unit`, `test:all` (alias `test`) and `dead-code-report`, each run in the project's directory | Each task in its `Taskfile.yml` runs `task -t <preset>/Taskfile.project.yml <task>` |
 | `src/python_preset_ianf_strict_2/ruff.toml` | ruff's rules and settings | The tasks pass it with `--config` |
@@ -68,7 +68,7 @@ devbox's Python plugin sets `UV_PROJECT_ENVIRONMENT` to the `.venv` beside the
 | vulture | `analyze` at 100% confidence, the only level with no false positives; `dead-code-report` below it |
 | `uv audit` | `analyze`: fails on a locked dependency with a known vulnerability |
 | `uv sync` / `uv lock --check` | `fix` / `fix:check`: `uv.lock` follows `pyproject.toml` |
-| pytest | `test:unit` and `test:all`, with `--strict-markers`, `--strict-config` and `xfail_strict` |
+| pytest | `test:unit` and `test:all`, with `--strict-markers`, `--strict-config` and `xfail_strict`, on a worker per CPU (pytest-xdist's `-n auto`) |
 | coupled | `lint`; pinned in `plugin.json` |
 
 ### Decided against, for now
