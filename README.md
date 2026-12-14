@@ -44,9 +44,9 @@ places. No other path can be left out.
 
 | Task | Runs |
 |---|---|
-| `fix` | Every fixer, fixes applied: `uv sync` (which brings `uv.lock` and `.venv` in line with `pyproject.toml`), ruff's safe fixes and `ruff format`. It fails only when a tool errors, never on a finding it can't fix |
-| `fix:check` | The same without fixing: `uv lock --check`, `ruff check --diff` and `ruff format --check`. It fails if any would change a file |
-| `lint` | The pinned Python (devbox's, the release `plugin.json` pins, with `requires-python` at its minor release and no `.python-version`), the ban on comments that turn a check off, the ban on a project's own tool settings, and `coupled` |
+| `fix` | Every fixer, fixes applied: `uv sync` (which brings `uv.lock` and `.venv` in line with `pyproject.toml`), ruff's safe fixes, `ruff format`, and the preset's `pre-commit-hook` copied to the project's `.githooks/pre-commit`, made executable. The hook only runs `task pre-commit`, so every project commits it byte for byte. It fails only when a tool errors, never on a finding it can't fix |
+| `fix:check` | The same without fixing: `uv lock --check`, `ruff check --diff`, `ruff format --check`, and a comparison of `.githooks/pre-commit` with the preset's hook. It fails if any would change a file |
+| `lint` | The pinned Python (devbox's, the release `plugin.json` pins, with `requires-python` at its minor release and no `.python-version`), the ban on comments that turn a check off, the ban on a project's own tool settings, `coupled`, and, unless `CI=true`, a check that git looks for hooks in `.githooks`, which `task setup` sets in each clone: without it every commit skips `pre-commit` |
 | `analyze` | ruff, basedpyright, vulture at 100% confidence and `uv audit` |
 | `test:unit` | pytest, every test not marked `integration` |
 | `test:all` (alias `test`) | pytest, every test, including those marked `integration`, which need real outside services |

@@ -14,6 +14,9 @@ vars:
   RUFF_CONFIG: '{{shellQuote (joinPath .TASKFILE_DIR "ruff.toml")}}'
   PYRIGHT_CONFIG: '{{shellQuote (joinPath .TASKFILE_DIR "pyrightconfig.json")}}'
   PLUGIN_JSON: '{{shellQuote (joinPath .TASKFILE_DIR "plugin.json")}}'
+  # The git pre-commit hook every project commits, byte for byte: it only runs task pre-commit,
+  # so it names nothing of the project's own. fix writes it and fix:check compares with it.
+  PRE_COMMIT_HOOK: '{{shellQuote (joinPath .TASKFILE_DIR "pre-commit-hook")}}'
   # Sets "$@" to the project's Python files: tracked, or untracked and not ignored, outside a
   # top-level examples/ directory. Every tool takes them on the command line, since paths in the
   # preset's settings would resolve against the preset's directory. examples/ holds code that
@@ -81,6 +84,13 @@ tasks:
         {{.SET_PYTHON_FILES}}
         [ "$#" -gt 0 ] || exit 0
         uv run --locked ruff format --config {{.RUFF_CONFIG}} --quiet -- "$@"
+      # The preset's git pre-commit hook, written where task setup points git, and executable.
+      - |
+        if ! cmp -s {{.PRE_COMMIT_HOOK}} .githooks/pre-commit; then
+          mkdir -p .githooks
+          cp {{.PRE_COMMIT_HOOK}} .githooks/pre-commit
+        fi
+        chmod +x .githooks/pre-commit
 
   fix:check:
     desc: Run every fixer without fixing; fails if any would change a file
@@ -105,6 +115,11 @@ tasks:
         {{.SET_PYTHON_FILES}}
         [ "$#" -gt 0 ] || exit 0
         uv run --locked ruff format --config {{.RUFF_CONFIG}} --check -- "$@"
+      - |
+        if ! cmp -s {{.PRE_COMMIT_HOOK}} .githooks/pre-commit || [ ! -x .githooks/pre-commit ]; then
+          echo ".githooks/pre-commit is missing, differs from the preset's hook or isn't executable: run task fix" >&2
+          exit 1
+        fi
 
   lint:
     desc: Check the project's own rules (pinned Python, no suppression comments, no settings of its own, coupled markers); reports, fixes nothing
@@ -156,6 +171,15 @@ tasks:
         fi
       # The coupled-markers step.
       - coupled
+      # The committed hook runs only once git looks for hooks in .githooks, which task setup
+      # sets in each clone; without it every commit skips pre-commit. CI commits nothing, so
+      # it needs no hook.
+      - |
+        [ "${CI:-}" = true ] && exit 0
+        if [ "$(git rev-parse --git-path hooks)" != .githooks ]; then
+          echo "git doesn't run .githooks/pre-commit here, so commits skip task pre-commit: run task setup" >&2
+          exit 1
+        fi
 
   analyze:
     desc: Ruff, basedpyright, vulture and uv audit; reports, fixes nothing

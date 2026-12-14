@@ -16,9 +16,9 @@ Run each as `devbox run -- task <name>`:
 
 | Task | Runs |
 |---|---|
-| `fix` | Every fixer, fixes applied: `uv sync`, ruff's safe fixes and `ruff format`. Fails only when a tool errors, never on a finding it can't fix |
-| `fix:check` | The same without fixing: `uv lock --check`, `ruff check --diff`, `ruff format --check`; fails if any would change a file |
-| `lint` | The project's own rules: the pinned Python, no comment that turns a check off, no tool settings of the project's own, and `coupled` |
+| `fix` | Every fixer, fixes applied: `uv sync`, ruff's safe fixes, `ruff format`, and the preset's git hook copied to `.githooks/pre-commit`. Fails only when a tool errors, never on a finding it can't fix |
+| `fix:check` | The same without fixing: `uv lock --check`, `ruff check --diff`, `ruff format --check`, and a comparison of `.githooks/pre-commit` with the preset's hook; fails if any would change a file |
+| `lint` | The project's own rules: the pinned Python, no comment that turns a check off, no tool settings of the project's own, `coupled`, and, outside CI, that git runs `.githooks/pre-commit` |
 | `analyze` | ruff, basedpyright (`typeCheckingMode: "all"`), vulture at 100% confidence and `uv audit` |
 | `test:unit` | pytest, every test not marked `integration` |
 | `test:all` (alias `test`) | pytest, every test |
@@ -32,7 +32,7 @@ the checks it gives every project.
 ## Tools and layout
 
 - This repository is a preset: it pins tools and holds their settings and the shared tasks. It holds no check of its own and no code a project calls. A check a tool can't provide belongs in a repository of its own, which the preset then pins.
-- The files projects use are in `src/python_preset_ianf_strict_2/`, so they reach a project inside the installed package: `Taskfile.project.yml`, `ruff.toml`, `pyrightconfig.json` and `plugin.json`. `Taskfile.yml`, `devbox.json` and `pyproject.toml`'s own settings are this repository's. A tool's pin is in `pyproject.toml`'s `dependencies`; Python, uv, go-task and coupled are in `plugin.json`.
+- The files projects use are in `src/python_preset_ianf_strict_2/`, so they reach a project inside the installed package: `Taskfile.project.yml`, `ruff.toml`, `pyrightconfig.json`, `plugin.json` and `pre-commit-hook`, the git hook `fix` copies to every project's `.githooks/pre-commit`, this repository's own among them. `Taskfile.yml`, `devbox.json` and `pyproject.toml`'s own settings are this repository's. A tool's pin is in `pyproject.toml`'s `dependencies`; Python, uv, go-task and coupled are in `plugin.json`.
 - Projects name this checkout by absolute path, editable, until it is published, so a change to a project-facing file takes effect in every project at once: run `devbox run -- task check` in cli-kit after one.
 - When a rule is left out or a tool decided against, record why in the file that leaves it out and in README.md's "Decided against" table.
 
