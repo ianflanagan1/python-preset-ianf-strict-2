@@ -18,7 +18,7 @@ Run each as `devbox run -- task <name>`:
 |---|---|
 | `fix` | Every fixer, fixes applied: `uv sync`, ruff's safe fixes, `ruff format`, and the preset's git hook copied to `.githooks/pre-commit`. Fails only when a tool errors, never on a finding it can't fix |
 | `fix:check` | The same without fixing: `uv lock --check`, `ruff check --diff`, `ruff format --check`, and a comparison of `.githooks/pre-commit` with the preset's hook; fails if any would change a file |
-| `lint` | The project's own rules: the pinned Python, no comment that turns a check off, no tool settings of the project's own, `coupled`, and, outside CI, that git runs `.githooks/pre-commit` |
+| `lint` | The project's own guardrails: the pinned Python, no comment that turns a check off, no tool settings of the project's own, `coupled`, and, outside CI, that git runs `.githooks/pre-commit` |
 | `analyze` | ruff, basedpyright (`typeCheckingMode: "all"`), vulture at 100% confidence and `uv audit` |
 | `test:unit` | pytest, every test not marked `integration` |
 | `test:all` (alias `test`) | pytest, every test |

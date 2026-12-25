@@ -55,7 +55,7 @@ tasks:
       - task -t {{.PROJECT_TASKS}} fix:check
 
   lint:
-    desc: Check the project's own rules (pinned Python, no suppression comments, no settings of its own, coupled markers); reports, fixes nothing
+    desc: Check the project's own guardrails (pinned Python, no suppression comments, no settings of its own, coupled markers); reports, fixes nothing
     cmds:
       - task -t {{.PROJECT_TASKS}} lint
 
