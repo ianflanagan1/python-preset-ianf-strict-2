@@ -38,7 +38,7 @@ the checks it gives every project.
 
 Parallel agent sessions each work in a slot of the agent worktree pool
 (`task agent:start`; see `~/projects/go/agent-worktrees/README.md`), configured by
-`.agent-worktrees.toml`. A slot is at `~/agent-worktrees/python/presets/python-preset-ianf-strict-2/slot-NN`,
+`.config/agent-worktrees.toml`. A slot is at `~/agent-worktrees/python/presets/python-preset-ianf-strict-2/slot-NN`,
 so a path to anything outside the repository must not be relative. Each slot
 builds its own `.venv` from `uv.lock`. Projects use the main checkout's copy, so
 a change made in a slot reaches them only when it lands.
