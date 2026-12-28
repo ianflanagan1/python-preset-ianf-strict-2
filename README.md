@@ -75,7 +75,7 @@ devbox's Python plugin sets `UV_PROJECT_ENVIRONMENT` to the `.venv` beside the
 | vulture | `analyze` at 100% confidence, the only level with no false positives; `dead-code-report` below it |
 | `uv audit` | `analyze`: fails on a locked dependency with a known vulnerability |
 | `uv sync` / `uv lock --check` | `fix` / `fix:check`: `uv.lock` follows `pyproject.toml` |
-| pytest | `test:unit` and `test:all`, with `--strict-markers`, `--strict-config` and `xfail_strict`, on a worker per CPU (pytest-xdist's `-n auto`) |
+| pytest | `test:unit` and `test:all`, with `--strict-markers`, `--strict-config`, `xfail_strict` and `-W error`, so any Python warning fails, on a worker per CPU (pytest-xdist's `-n auto`); a skipped test passes, and `-rs` prints its reason |
 | coupled | `lint`; pinned in `plugin.json` |
 | guardrail-integrity | `lint`, with `guardrail-integrity.toml`, and to list the project's Python files; pinned in `plugin.json` |
 
