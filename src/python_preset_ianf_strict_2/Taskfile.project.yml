@@ -13,20 +13,20 @@ version: "3"
 vars:
   RUFF_CONFIG: '{{shellQuote (joinPath .TASKFILE_DIR "ruff.toml")}}'
   PYRIGHT_CONFIG: '{{shellQuote (joinPath .TASKFILE_DIR "pyrightconfig.json")}}'
-  PLUGIN_JSON: '{{shellQuote (joinPath .TASKFILE_DIR "plugin.json")}}'
+  INTEGRITY_POLICY: '{{shellQuote (joinPath .TASKFILE_DIR "guardrail-integrity.toml")}}'
   # The git pre-commit hook every project commits, byte for byte: it only runs task pre-commit,
   # so it names nothing of the project's own. fix writes it and fix:check compares with it.
   PRE_COMMIT_HOOK: '{{shellQuote (joinPath .TASKFILE_DIR "pre-commit-hook")}}'
   # Sets "$@" to the project's Python files: tracked, or untracked and not ignored, outside a
-  # top-level examples/ directory. Every tool takes them on the command line, since paths in the
-  # preset's settings would resolve against the preset's directory. examples/ holds code that
-  # stands in for another project, such as coupled's demo, with its own layout and some of it
-  # broken on purpose, so no check reads it. basedpyright takes no --, but git gives each path
-  # from the top of the working tree, so none starts with -.
+  # top-level examples/ directory. guardrail-integrity lists them, by the policy's [sources], and
+  # the task fails if it can't. Every tool takes them on the command line, since paths in the
+  # preset's settings would resolve against the preset's directory. basedpyright takes no --, but
+  # git gives each path from the top of the working tree, so none starts with -.
   SET_PYTHON_FILES: |
+    python_files=$(guardrail-integrity files {{.INTEGRITY_POLICY}}) || exit 1
     set --
     while IFS= read -r file; do [ -z "$file" ] || set -- "$@" "$file"; done <<EOF
-    $(git ls-files --cached --others --exclude-standard -- '*.py' '*.pyi' ':(exclude)examples/')
+    $python_files
     EOF
   # pytest's settings, given on its command line so that a project needs none of its own: test
   # modules are imported by path, so tests/ needs no __init__.py; an unknown marker, setting or
@@ -122,64 +122,15 @@ tasks:
         fi
 
   lint:
-    desc: Check the project's own guardrails (pinned Python, no suppression comments, no settings of its own, coupled markers); reports, fixes nothing
+    desc: Check the project's own guardrails (pinned Python, no suppression comments, no settings of its own, git hook, coupled markers); reports, fixes nothing
     dir: "{{.USER_WORKING_DIR}}"
     cmds:
-      # The pinned-toolchain step: the project runs on the one Python release plugin.json pins,
-      # from devbox, and uv never fetches another.
-      - |
-        pinned=$(sed -n 's/.*"python@\([0-9.]*\)".*/\1/p' {{.PLUGIN_JSON}})
-        minor=${pinned%.*}
-        problems=""
-        [ "${UV_PYTHON_DOWNLOADS:-}" = never ] || problems="$problems
-        UV_PYTHON_DOWNLOADS isn't never: include the preset's plugin.json from devbox.json, which sets it"
-        venv=$(.venv/bin/python -c 'import platform; print(platform.python_version())' 2>/dev/null) || venv=none
-        [ "$venv" = "$pinned" ] || problems="$problems
-        .venv runs Python $venv, not $pinned: delete .venv, then run task setup"
-        [ "$(sed -n 's/^requires-python[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' pyproject.toml)" = ">=$minor" ] || problems="$problems
-        pyproject.toml's requires-python isn't \">=$minor\", the minor release of $pinned: write requires-python = \">=$minor\""
-        [ ! -e .python-version ] || problems="$problems
-        .python-version exists, which uv would read instead of the pinned release: delete it"
-        if [ -n "$problems" ]; then
-          echo "Python isn't the release the preset pins:$problems" >&2
-          exit 1
-        fi
-      # The no-escape-hatches step: no comment turns a check off for some code. Fix the code, or
-      # ask for the guardrail to change in the preset.
-      - |
-        {{.SET_PYTHON_FILES}}
-        [ "$#" -gt 0 ] || exit 0
-        pattern='#[[:space:]]*(noqa|type:[[:space:]]*ignore|(based)?pyright:|mypy:|ruff:|fmt:[[:space:]]*(off|skip)|pragma:[[:space:]]*no[[:space:]]*(cover|branch))'
-        if found=$(grep -inE "$pattern" -- "$@"); then
-          echo "These comments turn a check off: delete each, and fix what the check reports:" >&2
-          echo "$found" >&2
-          exit 1
-        fi
-      # The preset's settings are the only ones: its tasks pass them on the command line, so a
-      # project's own would be ignored, or would change what the checks mean.
-      - |
-        found=""
-        for file in ruff.toml .ruff.toml pyrightconfig.json pytest.ini mypy.ini setup.cfg tox.ini .coveragerc; do
-          [ ! -e "$file" ] || found="$found
-        $file"
-        done
-        sections=$(grep -nE '^\[tool\.(ruff|basedpyright|pyright|mypy|pytest|vulture|coverage)([].]|$)' pyproject.toml) && found="$found
-        $sections"
-        if [ -n "$found" ]; then
-          echo "The project has settings of its own for a tool the preset sets up: delete them; the preset's apply:$found" >&2
-          exit 1
-        fi
+      # Nothing in the project weakens the preset's guardrails: the pinned Python, no comment that
+      # turns a check off, no settings of the project's own, and git running the committed hook. The
+      # policy holds each check, its message and its reason.
+      - guardrail-integrity check {{.INTEGRITY_POLICY}}
       # The coupled-markers step.
       - coupled
-      # The committed hook runs only once git looks for hooks in .githooks, which task setup
-      # sets in each clone; without it every commit skips pre-commit. CI commits nothing, so
-      # it needs no hook.
-      - |
-        [ "${CI:-}" = true ] && exit 0
-        if [ "$(git rev-parse --git-path hooks)" != .githooks ]; then
-          echo "git doesn't run .githooks/pre-commit here, so commits skip task pre-commit: run task setup" >&2
-          exit 1
-        fi
 
   analyze:
     desc: Ruff, basedpyright, vulture and uv audit; reports, fixes nothing

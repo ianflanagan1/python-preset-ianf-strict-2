@@ -20,10 +20,11 @@ so they reach a project inside the package, wherever uv installed it.
 | File | What it holds | How a project uses it |
 |---|---|---|
 | `pyproject.toml` | The tools, pinned: ruff, basedpyright, pytest, pytest-xdist and vulture | `python-preset-ianf-strict-2` in its `dev` dependency group, from `[tool.uv.sources]` |
-| `src/python_preset_ianf_strict_2/plugin.json` | The devbox packages (Python, uv, go-task, coupled) and `UV_PYTHON_DOWNLOADS=never` | `"include": ["path:$HOME/projects/python/presets/python-preset-ianf-strict-2/src/python_preset_ianf_strict_2/plugin.json"]` in its `devbox.json` |
+| `src/python_preset_ianf_strict_2/plugin.json` | The devbox packages (Python, uv, go-task, coupled, guardrail-integrity) and `UV_PYTHON_DOWNLOADS=never` | `"include": ["path:$HOME/projects/python/presets/python-preset-ianf-strict-2/src/python_preset_ianf_strict_2/plugin.json"]` in its `devbox.json` |
 | `src/python_preset_ianf_strict_2/Taskfile.project.yml` | `setup`, `pre-commit`, `check`, `fix`, `fix:check`, `lint`, `analyze`, `test:unit`, `test:all` (alias `test`) and `dead-code-report`, each run in the project's directory | Each task in its `Taskfile.yml` runs `task -t <preset>/Taskfile.project.yml <task>` |
 | `src/python_preset_ianf_strict_2/ruff.toml` | ruff's rules and settings | The tasks pass it with `--config` |
 | `src/python_preset_ianf_strict_2/pyrightconfig.json` | basedpyright's settings | The tasks pass it with `--project` |
+| `src/python_preset_ianf_strict_2/guardrail-integrity.toml` | What must hold in a project for the preset's checks to apply to it, with the message for each failure, and which files are the project's Python files | `lint` passes it to [guardrail-integrity](https://github.com/ianflanagan1/guardrail-integrity)'s `check`, and the tasks that take the project's Python files to its `files` |
 | `.github/workflows/check.yml` | CI: `task setup`, then `task check`, on each push and pull request, each action pinned by commit SHA | A reusable workflow: `uses: ianflanagan1/python-preset-ianf-strict-2/.github/workflows/check.yml@<commit SHA>`. It can't pass until the preset is published, since CI can't reach a path on this machine |
 
 A project finds the preset's directory in its own `.venv`, with
@@ -46,7 +47,7 @@ places. No other path can be left out.
 |---|---|
 | `fix` | Every fixer, fixes applied: `uv sync` (which brings `uv.lock` and `.venv` in line with `pyproject.toml`), ruff's safe fixes, `ruff format`, and the preset's `pre-commit-hook` copied to the project's `.githooks/pre-commit`, made executable. The hook only runs `task pre-commit`, so every project commits it byte for byte. It fails only when a tool errors, never on a finding it can't fix |
 | `fix:check` | The same without fixing: `uv lock --check`, `ruff check --diff`, `ruff format --check`, and a comparison of `.githooks/pre-commit` with the preset's hook. It fails if any would change a file |
-| `lint` | The pinned Python (devbox's, the release `plugin.json` pins, with `requires-python` at its minor release and no `.python-version`), the ban on comments that turn a check off, the ban on a project's own tool settings, `coupled`, and, unless `CI=true`, a check that git looks for hooks in `.githooks`, which `task setup` sets in each clone: without it every commit skips `pre-commit` |
+| `lint` | `guardrail-integrity`, which checks the pinned Python (devbox's, the release `plugin.json` pins, with `requires-python` at its minor release and no `.python-version`), the ban on comments that turn a check off, the ban on a project's own tool settings and, unless `CI=true`, that git looks for hooks in `.githooks`, which `task setup` sets in each clone: without it every commit skips `pre-commit`; and `coupled` |
 | `analyze` | ruff, basedpyright, vulture at 100% confidence and `uv audit` |
 | `test:unit` | pytest, every test not marked `integration` |
 | `test:all` (alias `test`) | pytest, every test, including those marked `integration`, which need real outside services |
@@ -76,6 +77,7 @@ devbox's Python plugin sets `UV_PROJECT_ENVIRONMENT` to the `.venv` beside the
 | `uv sync` / `uv lock --check` | `fix` / `fix:check`: `uv.lock` follows `pyproject.toml` |
 | pytest | `test:unit` and `test:all`, with `--strict-markers`, `--strict-config` and `xfail_strict`, on a worker per CPU (pytest-xdist's `-n auto`) |
 | coupled | `lint`; pinned in `plugin.json` |
+| guardrail-integrity | `lint`, with `guardrail-integrity.toml`, and to list the project's Python files; pinned in `plugin.json` |
 
 ### Decided against, for now
 

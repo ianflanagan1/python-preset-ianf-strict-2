@@ -1,0 +1,82 @@
+# The policy guardrail-integrity checks each project against: what must hold in it for this
+# preset's checks to apply to it. The lint task runs it, and the tasks that take the project's
+# Python files get their list from [sources].
+version = 2
+
+[[pins]]
+name = "python"
+file = "plugin.json"
+pattern = '"python@([0-9.]*)"'
+
+# examples/ holds code that stands in for another project, such as coupled's demo, with its own
+# layout and some of it broken on purpose, so no check reads it.
+[sources]
+path-pattern = '\.pyi?$'
+except-pattern = '^examples/'
+script-pattern = ''
+
+# The project runs on the one Python release plugin.json pins, from devbox, and uv never fetches
+# another.
+[[steps]]
+heading = "Python isn't the release the preset pins:"
+
+[[steps.checks]]
+kind = "command-prints"
+command = 'printf %s "${UV_PYTHON_DOWNLOADS:-}"'
+value = "never"
+message = "UV_PYTHON_DOWNLOADS isn't never: include the preset's plugin.json from devbox.json, which sets it"
+
+[[steps.checks]]
+kind = "command-prints"
+command = ".venv/bin/python -c 'import platform; print(platform.python_version())' 2>/dev/null || echo none"
+value = "{python}"
+message = ".venv runs Python {actual}, not {python}: delete .venv, then run task setup"
+
+[[steps.checks]]
+kind = "line-equals"
+file = "pyproject.toml"
+pattern = '^requires-python[[:space:]]*=[[:space:]]*"(.*)"'
+value = ">={python.minor}"
+message = '''pyproject.toml's requires-python isn't ">={python.minor}", the minor release of {python}: write requires-python = ">={python.minor}"'''
+
+[[steps.checks]]
+kind = "paths-absent"
+paths = [".python-version"]
+message = "{path} exists, which uv would read instead of the pinned release: delete it"
+
+# No comment turns a check off for some code. Fix the code, or ask for the guardrail to change in
+# the preset.
+[[steps]]
+heading = "These comments turn a check off: delete each, and fix what the check reports:"
+
+[[steps.checks]]
+kind = "sources-lack"
+pattern = '(?i)#[[:space:]]*(noqa|type:[[:space:]]*ignore|(based)?pyright:|mypy:|ruff:|fmt:[[:space:]]*(off|skip)|pragma:[[:space:]]*no[[:space:]]*(cover|branch))'
+
+# The preset's settings are the only ones: its tasks pass them on the command line, so a project's
+# own would be ignored, or would change what the checks mean.
+[[steps]]
+heading = "The project has settings of its own for a tool the preset sets up: delete them; the preset's apply:"
+
+[[steps.checks]]
+kind = "paths-absent"
+paths = [
+    "ruff.toml", ".ruff.toml", "pyrightconfig.json", "pytest.ini", "mypy.ini", "setup.cfg", "tox.ini", ".coveragerc",
+]
+message = "{path}"
+
+[[steps.checks]]
+kind = "line-absent"
+file = "pyproject.toml"
+pattern = '^\[tool\.(ruff|basedpyright|pyright|mypy|pytest|vulture|coverage)([].]|$)'
+message = "{line}"
+
+# The committed hook runs only once git looks for hooks in .githooks, which task setup sets in each
+# clone; without it every commit skips pre-commit. CI commits nothing, so it needs no hook.
+[[steps]]
+heading = ""
+
+[[steps.checks]]
+kind = "git-hooks"
+directory = ".githooks"
+message = "git doesn't run .githooks/pre-commit here, so commits skip task pre-commit: run task setup"
