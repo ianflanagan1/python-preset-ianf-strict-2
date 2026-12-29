@@ -22,7 +22,7 @@ Run each as `devbox run -- task <name>`:
 | `analyze` | ruff, basedpyright (`typeCheckingMode: "all"`), vulture at 100% confidence and `uv audit` |
 | `test:unit` | pytest, every test not marked `integration` |
 | `test:all` (alias `test`) | pytest, every test |
-| `pre-commit` | Refuses unless everything is staged, then `fix`, `lint`, `analyze`, `test:unit`, in that order, then `git add -A`; the hook and `task agent:land` run it |
+| `pre-commit` | Refuses unless everything is staged, then `fix`, `lint`, `analyze`, `test:unit`, in that order, then `git add -A`; the hook and `task pool:land` run it |
 | `check` | `fix:check`, `lint`, `analyze`, `test:all`; for CI, and changes nothing |
 
 Each task in `Taskfile.yml` runs the one of the same name in
@@ -37,11 +37,11 @@ the checks it gives every project.
 - Projects name this checkout by absolute path, editable, until it is published, so a change to a project-facing file takes effect in every project at once: run `devbox run -- task check` in cli-kit after one.
 - When a rule is left out or a tool decided against, record why in the file that leaves it out and in README.md's "Decided against" table.
 
-Parallel agent sessions each work in a slot of the agent worktree pool
-(`task agent:start`; see `~/projects/go/agent-worktrees/README.md`), configured by
-`.config/agent-worktrees.toml`. A slot is at `~/agent-worktrees/python/presets/python-preset-ianf-strict-2/slot-NN`,
+Parallel agent sessions each work in a slot of the worktree pool
+(`task pool:start`; see `~/projects/go/pool-worktrees/README.md`), configured by
+`.config/pool-worktrees.toml`. A slot is at `~/pool-worktrees/python/presets/python-preset-ianf-strict-2/slot-NN`,
 so a path to anything outside the repository must not be relative. Each slot
 builds its own `.venv` from `uv.lock`. Projects use the main checkout's copy, so
 a change made in a slot reaches them only when it lands.
 
-@~/projects/go/agent-worktrees/AGENT.md
+@~/projects/go/pool-worktrees/AGENT.md

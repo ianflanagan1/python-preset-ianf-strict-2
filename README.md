@@ -11,7 +11,7 @@ It holds no check of its own and no code a project calls.
 
 It is a Python package. Its dependencies are the tools, each pinned exactly, so
 a project that takes it as a dev dependency gets those versions in its
-`uv.lock`, the same in the main checkout, an agent slot and CI. Its package
+`uv.lock`, the same in the main checkout, a pool slot and CI. Its package
 directory, `src/python_preset_ianf_strict_2/`, holds the files a project uses,
 so they reach a project inside the package, wherever uv installed it.
 
@@ -119,6 +119,6 @@ untracked. `devbox run -- task check` is CI's version. `devbox run -- task
 --list` lists the rest.
 
 To run parallel Claude Code sessions, each in its own worktree, start each with
-`task agent:start` from the repository root. That needs the agent-worktrees
-repository checked out at `~/projects/go/agent-worktrees`; the other tasks work
+`task pool:start` from the repository root. That needs the pool-worktrees
+repository checked out at `~/projects/go/pool-worktrees`; the other tasks work
 without it.
