@@ -40,7 +40,7 @@ the checks it gives every project.
 Parallel agent sessions each work in a pool worktree (see
 `~/projects/go/pool-worktrees/README.md`), so a path to anything outside the
 repository must not be relative. Each pool worktree builds its own `.venv` from
-`uv.lock`. Projects use the main checkout's copy, so a change made in a pool
+`uv.lock`. Projects use the main worktree's copy, so a change made in a pool
 worktree reaches them only when it lands.
 
 @~/projects/go/pool-worktrees/AGENT.md

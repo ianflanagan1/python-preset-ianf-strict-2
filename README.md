@@ -11,7 +11,7 @@ It holds no check of its own and no code a project calls.
 
 It is a Python package. Its dependencies are the tools, each pinned exactly, so
 a project that takes it as a dev dependency gets those versions in its
-`uv.lock`, the same in the main checkout, a pool worktree and CI. Its package
+`uv.lock`, the same in the main worktree, a pool worktree and CI. Its package
 directory, `src/python_preset_ianf_strict_2/`, holds the files a project uses,
 so they reach a project inside the package, wherever uv installed it.
 
