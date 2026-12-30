@@ -34,7 +34,7 @@ the checks it gives every project.
 - This repository is a preset: it pins tools and holds their settings and the shared tasks. It holds no check of its own and no code a project calls. A check a tool can't provide belongs in a repository of its own, which the preset then pins.
 - What `lint` requires of a project's setup is data in `guardrail-integrity.toml`, not shell in the task. A kind of check its format lacks is added, with tests, to guardrail-integrity (`~/projects/go/guardrail-integrity`), then released and pinned here.
 - The files projects use are in `src/python_preset_ianf_strict_2/`, so they reach a project inside the installed package: `Taskfile.project.yml`, `ruff.toml`, `pyrightconfig.json`, `plugin.json`, `guardrail-integrity.toml` and `pre-commit-hook`, the git hook `fix` copies to every project's `.githooks/pre-commit`, this repository's own among them. `Taskfile.yml`, `devbox.json` and `pyproject.toml`'s own settings are this repository's. A tool's pin is in `pyproject.toml`'s `dependencies`; Python, uv, go-task, coupled and guardrail-integrity are in `plugin.json`.
-- Projects name this checkout by absolute path, editable, until it is published, so a change to a project-facing file takes effect in every project at once: run `devbox run -- task check` in cli-kit after one.
+- Projects name this clone by absolute path, editable, until it is published, so a change to a project-facing file takes effect in every project at once: run `devbox run -- task check` in cli-kit after one.
 - When a rule is left out or a tool decided against, record why in the file that leaves it out and in README.md's "Decided against" table.
 
 Parallel agent sessions each work in a pool worktree (see

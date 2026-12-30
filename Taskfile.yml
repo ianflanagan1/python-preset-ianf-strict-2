@@ -1,7 +1,7 @@
 version: "3"
 
 # The preset gets the checks it gives every project: each task runs the one of
-# the same name in this checkout's Taskfile.project.yml. Its own dependencies
+# the same name in this worktree's Taskfile.project.yml. Its own dependencies
 # are the tools, so uv sync puts them in .venv.
 vars:
   PROJECT_TASKS: src/python_preset_ianf_strict_2/Taskfile.project.yml
