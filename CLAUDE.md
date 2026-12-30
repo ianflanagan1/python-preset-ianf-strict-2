@@ -37,11 +37,10 @@ the checks it gives every project.
 - Projects name this checkout by absolute path, editable, until it is published, so a change to a project-facing file takes effect in every project at once: run `devbox run -- task check` in cli-kit after one.
 - When a rule is left out or a tool decided against, record why in the file that leaves it out and in README.md's "Decided against" table.
 
-Parallel agent sessions each work in a slot of the worktree pool
-(`task pool:start`; see `~/projects/go/pool-worktrees/README.md`), configured by
-`.config/pool-worktrees.toml`. A slot is at `~/pool-worktrees/python/presets/python-preset-ianf-strict-2/slot-NN`,
-so a path to anything outside the repository must not be relative. Each slot
-builds its own `.venv` from `uv.lock`. Projects use the main checkout's copy, so
-a change made in a slot reaches them only when it lands.
+Parallel agent sessions each work in a pool worktree (see
+`~/projects/go/pool-worktrees/README.md`), so a path to anything outside the
+repository must not be relative. Each pool worktree builds its own `.venv` from
+`uv.lock`. Projects use the main checkout's copy, so a change made in a pool
+worktree reaches them only when it lands.
 
 @~/projects/go/pool-worktrees/AGENT.md

@@ -11,7 +11,7 @@ It holds no check of its own and no code a project calls.
 
 It is a Python package. Its dependencies are the tools, each pinned exactly, so
 a project that takes it as a dev dependency gets those versions in its
-`uv.lock`, the same in the main checkout, a pool slot and CI. Its package
+`uv.lock`, the same in the main checkout, a pool worktree and CI. Its package
 directory, `src/python_preset_ianf_strict_2/`, holds the files a project uses,
 so they reach a project inside the package, wherever uv installed it.
 
@@ -61,7 +61,7 @@ in `pre-commit` the lock is up to date before anything else runs.
 
 devbox's Python plugin sets `UV_PROJECT_ENVIRONMENT` to the `.venv` beside the
 `devbox.json` it runs from, so uv in a project always works on that project's
-`.venv`, a slot's on the slot's own.
+`.venv`, a pool worktree's on the pool worktree's own.
 
 ## Tools
 
