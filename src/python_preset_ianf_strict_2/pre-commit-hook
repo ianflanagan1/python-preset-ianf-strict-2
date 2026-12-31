@@ -5,6 +5,10 @@
 # task setup points git at this directory (core.hooksPath).
 set -eu
 
+# In a linked worktree git gives a hook GIT_DIR, and with it takes whatever directory it runs in
+# for the top of the repository, which is wrong for a project below the top.
+unset GIT_DIR
+
 if command -v devbox >/dev/null 2>&1; then
   devbox run -- task pre-commit
 else
