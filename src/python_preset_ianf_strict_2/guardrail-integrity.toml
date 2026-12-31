@@ -1,19 +1,19 @@
 # The policy guardrail-integrity checks each project against: what must hold in it for this
 # preset's checks to apply to it. The lint task runs it, and the tasks that take the project's
 # Python files get their list from [sources].
-version = 2
+version = 3
 
 [[pins]]
 name = "python"
-file = "plugin.json"
+file-from-policy-directory = "plugin.json"
 pattern = '"python@([0-9.]*)"'
 
 # examples/ holds code that stands in for another project, such as coupled's demo, with its own
 # layout and some of it broken on purpose, so no check reads it.
 [sources]
 path-pattern = '\.pyi?$'
-except-pattern = '^examples/'
-script-pattern = ''
+excluded-path-pattern = '^examples/'
+script-first-line-pattern = ''
 
 # The project runs on the one Python release plugin.json pins, from devbox, and uv never fetches
 # another.
@@ -78,5 +78,5 @@ heading = ""
 
 [[steps.checks]]
 kind = "git-hooks"
-directory = ".githooks"
+directory-from-repository-root = ".githooks"
 message = "git doesn't run .githooks/pre-commit here, so commits skip task pre-commit: run task setup"
