@@ -116,7 +116,7 @@ wheels = [
 
 [[package]]
 name = "python-preset-ianf-strict-2"
-version = "0.1.6"
+version = "0.1.7"
 source = { editable = "." }
 dependencies = [
     { name = "basedpyright" },
