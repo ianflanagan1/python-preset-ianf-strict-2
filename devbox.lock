@@ -5,9 +5,9 @@
       "last_modified": "2026-12-11T21:24:11Z",
       "resolved": "github:NixOS/nixpkgs/5845f98838c97f955775009bea141c8e442b692c?lastModified=1797024251&narHash=sha256-9VCZAHS3oQT7vzDKhjNkBHUmtvBx%2F83xRaDsR0%2BqYyc%3D"
     },
-    "github:ianflanagan1/coupled/v0.4.0#coupled": {
-      "last_modified": "2026-12-13T18:13:46Z",
-      "resolved": "github:ianflanagan1/coupled/128d2a9802f3422dfe55b6740405a0b3e3cf3a06?lastModified=1797185626&narHash=sha256-MxL31l9j0u%2FPi08YQKCGMPFIBxyKn4nPEG9lDc%2BXNhQ%3D#coupled"
+    "github:ianflanagan1/coupled/v0.5.0#coupled": {
+      "last_modified": "2026-12-31T13:39:38Z",
+      "resolved": "github:ianflanagan1/coupled/c7b7d2285f417e5e10f004beb68f18d665dff3ad?lastModified=1798724378&narHash=sha256-Eg5JlQEDMGcdb5v6w45SrDUmR8bHEO3uQhc2TMhf4I8%3D#coupled"
     },
     "github:ianflanagan1/guardrail-integrity/v0.4.0#guardrail-integrity": {
       "last_modified": "2026-12-31T13:38:19Z",
